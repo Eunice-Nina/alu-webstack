@@ -1,13 +1,28 @@
 #!/usr/bin/env bash
-# Script to config domain zone to point to load balancer
+# Displays DNS record info for one or more subdomains of a given domain.
+#
+# Usage:
+#   ./0-world_wide_web <domain> [subdomain]
 
 domain=$1
-if [ "$#" -eq 2 ]; then
-   sub=$2
+subdomain=$2
+
+# Looks up a single subdomain and prints its record type + destination
+get_info() {
+    local sub=$1
+    local line record_type destination
+
+    line=$(dig $sub.$domain | awk '/^;; ANSWER SECTION:/{getline; print $4, $5}')
+    record_type=$(echo $line | awk '{print $1}')
+    destination=$(echo $line | awk '{print $2}')
+
+    echo "The subdomain $sub is a $record_type record and points to $destination"
+}
+
+if [ -z "$subdomain" ]; then
+    for sub in www lb-01 web-01 web-02; do
+        get_info $sub
+    done
 else
-	sub=("www" "lb-01" "web-01" "web-02")
+    get_info $subdomain
 fi
-for subdomain in "${sub[@]}"; do
-    echo -n "The subdomain $subdomain"
-    dig "$subdomain.$domain" | grep -A1 'ANSWER SECTION:' | tail -n -1 | awk '{ print " is a " $4 " record and points to " $5}'
-done
