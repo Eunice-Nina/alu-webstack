@@ -1,28 +1,23 @@
 #!/usr/bin/env bash
-# Displays DNS record info for one or more subdomains of a given domain.
-#
-# Usage:
-#   ./0-world_wide_web <domain> [subdomain]
+# Displays DNS record information for the subdomains of a given domain.
+# shellcheck disable=SC2086
 
-domain=$1
-subdomain=$2
+domain="$1"
+subdomain="$2"
 
-# Looks up a single subdomain and prints its record type + destination
-get_info() {
-    local sub=$1
-    local line record_type destination
-
-    line=$(dig $sub.$domain | awk '/^;; ANSWER SECTION:/{getline; print $4, $5}')
-    record_type=$(echo $line | awk '{print $1}')
-    destination=$(echo $line | awk '{print $2}')
-
-    echo "The subdomain $sub is a $record_type record and points to $destination"
+audit_subdomain()
+{
+    dig +noall +answer $1.$domain |
+        awk -v subdomain="$1" \
+        '{print "The subdomain " subdomain " is a " $4 \
+        " record and points to " $5}'
 }
 
-if [ -z "$subdomain" ]; then
-    for sub in www lb-01 web-01 web-02; do
-        get_info $sub
-    done
+if [ "$#" -eq 2 ]; then
+    audit_subdomain "$subdomain"
 else
-    get_info $subdomain
+    audit_subdomain "www"
+    audit_subdomain "lb-01"
+    audit_subdomain "web-01"
+    audit_subdomain "web-02"
 fi
